@@ -1,0 +1,80 @@
+# APT Detection Rules - Reconnaissance Stage
+# MITRE ATT&CK Tactic: Reconnaissance (TA0043)
+
+- id: reconnaissance_001
+  name: Excessive DNS Queries
+  description: Multiple DNS queries to non-existent or suspicious domains
+  severity: medium
+  confidence: 75
+  mitre_tactics:
+    - Reconnaissance
+  mitre_techniques:
+    - T1595  # Active Scanning
+    - T1590  # Gather Victim Network Information
+  detection:
+    fields:
+      event.category: network
+      event.type: connection
+    keywords:
+      - "dns_query"
+    aggregation:
+      field: source_ip
+      threshold: 50
+      time_window: 5m
+  index_pattern: "apt-logs-*"
+
+- id: reconnaissance_002
+  name: Port Scanning Activity
+  description: Multiple connection attempts to different ports
+  severity: high
+  confidence: 85
+  mitre_tactics:
+    - Reconnaissance
+  mitre_techniques:
+    - T1046  # Network Service Scanning
+  detection:
+    fields:
+      event.category: network
+      event.outcome: failure
+    aggregation:
+      field: source_ip
+      unique_field: destination.port
+      threshold: 20
+      time_window: 5m
+  index_pattern: "apt-logs-*"
+
+- id: reconnaissance_003
+  name: Network Enumeration Commands
+  description: Execution of network discovery commands
+  severity: medium
+  confidence: 80
+  mitre_tactics:
+    - Discovery
+  mitre_techniques:
+    - T1018  # Remote System Discovery
+    - T1016  # System Network Configuration Discovery
+  detection:
+    wildcards:
+      process.command_line: "*net view*"
+    regexes:
+      process.name: ".*(nmap|masscan|angry.*ip).*"
+  index_pattern: "apt-logs-*"
+
+- id: reconnaissance_004
+  name: User and Group Enumeration
+  description: Active Directory or local user enumeration
+  severity: medium
+  confidence: 70
+  mitre_tactics:
+    - Discovery
+  mitre_techniques:
+    - T1087  # Account Discovery
+    - T1069  # Permission Groups Discovery
+  detection:
+    keywords:
+      - "net user"
+      - "net group"
+      - "net localgroup"
+      - "Get-ADUser"
+      - "Get-ADGroup"
+  index_pattern: "apt-logs-*"

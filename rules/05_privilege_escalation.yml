@@ -1,0 +1,95 @@
+# APT Detection Rules - Privilege Escalation
+# MITRE ATT&CK Tactic: Privilege Escalation (TA0004)
+
+- id: priv_esc_001
+  name: UAC Bypass Attempt
+  description: Known UAC bypass techniques
+  severity: high
+  confidence: 85
+  mitre_tactics:
+    - Privilege Escalation
+    - Defense Evasion
+  mitre_techniques:
+    - T1548.002  # Abuse Elevation Control Mechanism: Bypass User Account Control
+  detection:
+    keywords:
+      - "eventvwr.exe"
+      - "fodhelper.exe"
+    wildcards:
+      registry.path: "*\\mscfile\\shell\\open\\command*"
+  index_pattern: "apt-logs-*"
+
+- id: priv_esc_002
+  name: Token Manipulation
+  description: Access token manipulation detected
+  severity: critical
+  confidence: 90
+  mitre_tactics:
+    - Privilege Escalation
+    - Defense Evasion
+  mitre_techniques:
+    - T1134  # Access Token Manipulation
+  detection:
+    keywords:
+      - "ImpersonateLoggedOnUser"
+      - "DuplicateTokenEx"
+      - "SetThreadToken"
+  index_pattern: "apt-logs-*"
+
+- id: priv_esc_003
+  name: Sudo Abuse
+  description: Suspicious sudo usage on Linux systems
+  severity: high
+  confidence: 80
+  mitre_tactics:
+    - Privilege Escalation
+  mitre_techniques:
+    - T1548.003  # Abuse Elevation Control Mechanism: Sudo and Sudo Caching
+  detection:
+    fields:
+      event.category: process
+    keywords:
+      - "sudo"
+    wildcards:
+      user.name: "*"
+    aggregation:
+      field: user.name
+      threshold: 10
+      time_window: 10m
+  index_pattern: "apt-logs-*"
+
+- id: priv_esc_004
+  name: Exploitation for Privilege Escalation
+  description: Known privilege escalation exploit execution
+  severity: critical
+  confidence: 95
+  mitre_tactics:
+    - Privilege Escalation
+  mitre_techniques:
+    - T1068  # Exploitation for Privilege Escalation
+  detection:
+    keywords:
+      - "CVE-"
+      - "exploit"
+      - "EternalBlue"
+      - "PrintNightmare"
+      - "ZeroLogon"
+  index_pattern: "apt-logs-*"
+
+- id: priv_esc_005
+  name: Process Injection
+  description: Process injection techniques detected
+  severity: high
+  confidence: 85
+  mitre_tactics:
+    - Privilege Escalation
+    - Defense Evasion
+  mitre_techniques:
+    - T1055  # Process Injection
+  detection:
+    keywords:
+      - "CreateRemoteThread"
+      - "WriteProcessMemory"
+      - "VirtualAllocEx"
+      - "QueueUserAPC"
+  index_pattern: "apt-logs-*"

@@ -1,0 +1,132 @@
+# APT Detection Rules - Exfiltration
+# MITRE ATT&CK Tactic: Exfiltration (TA0010)
+
+- id: exfiltration_001
+  name: Large Data Upload
+  description: Unusually large outbound data transfer
+  severity: high
+  confidence: 75
+  mitre_tactics:
+    - Exfiltration
+  mitre_techniques:
+    - T1041  # Exfiltration Over C2 Channel
+  detection:
+    fields:
+      event.category: network
+      network.direction: outbound
+    aggregation:
+      field: source_ip
+      sum_field: network.bytes
+      threshold: 1073741824  # 1 GB
+      time_window: 10m
+  index_pattern: "apt-logs-*"
+
+- id: exfiltration_002
+  name: Data Compression Before Transfer
+  description: File archiving followed by network transfer
+  severity: medium
+  confidence: 70
+  mitre_tactics:
+    - Collection
+    - Exfiltration
+  mitre_techniques:
+    - T1560  # Archive Collected Data
+  detection:
+    keywords:
+      - "7z.exe"
+      - "winrar.exe"
+      - "tar"
+      - "zip"
+    wildcards:
+      process.command_line: "*-p*"  # Password protected
+  index_pattern: "apt-logs-*"
+
+- id: exfiltration_003
+  name: DNS Tunneling
+  description: Excessive DNS queries indicating tunneling
+  severity: high
+  confidence: 85
+  mitre_tactics:
+    - Exfiltration
+  mitre_techniques:
+    - T1048.003  # Exfiltration Over Alternative Protocol: Exfiltration Over Unencrypted/Obfuscated Non-C2 Protocol
+  detection:
+    fields:
+      event.type: dns_query
+    aggregation:
+      field: source_ip
+      threshold: 100
+      time_window: 5m
+  index_pattern: "apt-logs-*"
+
+- id: exfiltration_004
+  name: Cloud Storage Upload
+  description: Upload to cloud storage services
+  severity: medium
+  confidence: 75
+  mitre_tactics:
+    - Exfiltration
+  mitre_techniques:
+    - T1567  # Exfiltration Over Web Service
+  detection:
+    fields:
+      event.category: network
+    wildcards:
+      destination.domain: "*dropbox.com*"
+  index_pattern: "apt-logs-*"
+
+- id: exfiltration_005
+  name: FTP/SFTP Large Transfer
+  description: Large data transfer via FTP/SFTP
+  severity: high
+  confidence: 80
+  mitre_tactics:
+    - Exfiltration
+  mitre_techniques:
+    - T1048  # Exfiltration Over Alternative Protocol
+  detection:
+    fields:
+      destination.port: [21, 22, 990]
+      network.direction: outbound
+    aggregation:
+      sum_field: network.bytes
+      threshold: 524288000  # 500 MB
+      time_window: 10m
+  index_pattern: "apt-logs-*"
+
+- id: exfiltration_006
+  name: Rare External Connection
+  description: Connection to rarely accessed external IP
+  severity: medium
+  confidence: 70
+  mitre_tactics:
+    - Exfiltration
+    - Command and Control
+  mitre_techniques:
+    - T1041  # Exfiltration Over C2 Channel
+  detection:
+    fields:
+      event.category: network
+      network.direction: outbound
+  index_pattern: "apt-logs-*"
+
+- id: exfiltration_007
+  name: Off-Hours Data Transfer
+  description: Large data transfers during off-hours
+  severity: high
+  confidence: 75
+  mitre_tactics:
+    - Exfiltration
+  mitre_techniques:
+    - T1029  # Scheduled Transfer
+  detection:
+    fields:
+      event.category: network
+      network.direction: outbound
+    aggregation:
+      sum_field: network.bytes
+      threshold: 104857600  # 100 MB
+      time_window: 30m
+    time_filter:
+      hours: [22, 23, 0, 1, 2, 3, 4, 5, 6]
+  index_pattern: "apt-logs-*"

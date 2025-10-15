@@ -1,0 +1,106 @@
+# APT Detection Rules - Persistence Stage
+# MITRE ATT&CK Tactic: Persistence (TA0003)
+
+- id: persistence_001
+  name: Registry Run Key Modification
+  description: Modification of registry autorun keys
+  severity: high
+  confidence: 85
+  mitre_tactics:
+    - Persistence
+  mitre_techniques:
+    - T1547.001  # Boot or Logon Autostart Execution: Registry Run Keys
+  detection:
+    fields:
+      event.category: registry
+      event.action: modification
+    wildcards:
+      registry.path: "*\\CurrentVersion\\Run*"
+  index_pattern: "apt-logs-*"
+
+- id: persistence_002
+  name: Scheduled Task Creation
+  description: Creation of suspicious scheduled tasks
+  severity: high
+  confidence: 80
+  mitre_tactics:
+    - Persistence
+    - Execution
+  mitre_techniques:
+    - T1053.005  # Scheduled Task/Job: Scheduled Task
+  detection:
+    keywords:
+      - "schtasks /create"
+      - "Register-ScheduledTask"
+      - "New-ScheduledTask"
+    fields:
+      event.category: process
+  index_pattern: "apt-logs-*"
+
+- id: persistence_003
+  name: New Service Creation
+  description: Creation of new Windows services
+  severity: high
+  confidence: 85
+  mitre_tactics:
+    - Persistence
+  mitre_techniques:
+    - T1543.003  # Create or Modify System Process: Windows Service
+  detection:
+    keywords:
+      - "sc create"
+      - "New-Service"
+    fields:
+      event.action: service_creation
+  index_pattern: "apt-logs-*"
+
+- id: persistence_004
+  name: WMI Event Subscription
+  description: WMI event subscription for persistence
+  severity: high
+  confidence: 90
+  mitre_tactics:
+    - Persistence
+  mitre_techniques:
+    - T1546.003  # Event Triggered Execution: Windows Management Instrumentation Event Subscription
+  detection:
+    keywords:
+      - "__EventFilter"
+      - "__EventConsumer"
+      - "__FilterToConsumerBinding"
+  index_pattern: "apt-logs-*"
+
+- id: persistence_005
+  name: Startup Folder Modification
+  description: Files added to startup folders
+  severity: medium
+  confidence: 75
+  mitre_tactics:
+    - Persistence
+  mitre_techniques:
+    - T1547.001  # Boot or Logon Autostart Execution
+  detection:
+    fields:
+      event.category: file
+      event.action: creation
+    wildcards:
+      file.path: "*\\Start Menu\\Programs\\Startup\\*"
+  index_pattern: "apt-logs-*"
+
+- id: persistence_006
+  name: DLL Hijacking
+  description: Suspicious DLL loaded from non-standard location
+  severity: high
+  confidence: 75
+  mitre_tactics:
+    - Persistence
+    - Defense Evasion
+  mitre_techniques:
+    - T1574.001  # Hijack Execution Flow: DLL Search Order Hijacking
+  detection:
+    fields:
+      event.category: library_load
+    wildcards:
+      file.path: "*\\AppData\\*"
+      file.extension: "dll"
+  index_pattern: "apt-logs-*"

@@ -1,0 +1,152 @@
+version: '3.8'
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.1
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - xpack.security.enabled=false
+      - xpack.security.enrollment.enabled=false
+      - bootstrap.memory_lock=false
+    mem_limit: 1g
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+      - ./config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml
+    networks:
+      - elk
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.11.1
+    container_name: logstash
+    volumes:
+      - ./config/logstash/logstash.yml:/usr/share/logstash/config/logstash.yml
+      - ./config/logstash/pipelines.yml:/usr/share/logstash/config/pipelines.yml
+      - ./config/logstash/pipelines:/usr/share/logstash/pipeline
+      - ./logs:/var/log/input
+    ports:
+      - "5044:5044"
+      - "5000:5000/tcp"
+      - "5000:5000/udp"
+      - "9600:9600"
+    environment:
+      - "LS_JAVA_OPTS=-Xmx512m -Xms512m"
+    networks:
+      - elk
+    depends_on:
+      - elasticsearch
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.1
+    container_name: kibana
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - xpack.security.enabled=false
+    volumes:
+      - ./config/kibana.yml:/usr/share/kibana/config/kibana.yml
+    networks:
+      - elk
+    depends_on:
+      - elasticsearch
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.11.1
+    container_name: filebeat
+    user: root
+    volumes:
+      - ./config/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./logs:/var/log/input:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command: filebeat -e -strict.perms=false
+    networks:
+      - elk
+    depends_on:
+      - elasticsearch
+      - logstash
+
+  ml_detector:
+    build:
+      context: ./ml_detector
+      dockerfile: Dockerfile
+    container_name: ml_detector
+    volumes:
+      - ./models:/app/models
+      - ./logs:/app/logs
+    environment:
+      - ELASTICSEARCH_HOST=http://elasticsearch:9200
+      - MODEL_PATH=/app/models
+    networks:
+      - elk
+    depends_on:
+      - elasticsearch
+
+  rule_engine:
+    build:
+      context: ./rule_engine
+      dockerfile: Dockerfile
+    container_name: rule_engine
+    volumes:
+      - ./rules:/app/rules
+    environment:
+      - ELASTICSEARCH_HOST=http://elasticsearch:9200
+    ports:
+      - "8000:8000"
+    networks:
+      - elk
+    depends_on:
+      - elasticsearch
+
+  threat_intel:
+    build:
+      context: ./threat_intel
+      dockerfile: Dockerfile
+    container_name: threat_intel
+    volumes:
+      - ./intel_feeds:/app/feeds
+    environment:
+      - ELASTICSEARCH_HOST=http://elasticsearch:9200
+    networks:
+      - elk
+    depends_on:
+      - elasticsearch
+
+  log_simulator:
+    build:
+      context: ./log_simulator
+      dockerfile: Dockerfile
+    container_name: log_simulator
+    volumes:
+      - ./logs:/app/output
+    networks:
+      - elk
+
+  analyst_ui:
+    build:
+      context: ./analyst_ui
+      dockerfile: Dockerfile
+    container_name: analyst_ui
+    ports:
+      - "3000:3000"
+    environment:
+      - ELASTICSEARCH_HOST=http://elasticsearch:9200
+      - RULE_ENGINE_HOST=http://rule_engine:8000
+    networks:
+      - elk
+    depends_on:
+      - elasticsearch
+      - rule_engine
+
+networks:
+  elk:
+    driver: bridge
+
+volumes:
+  elasticsearch_data:
+    driver: local

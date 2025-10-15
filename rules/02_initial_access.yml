@@ -1,0 +1,99 @@
+# APT Detection Rules - Initial Access Stage
+# MITRE ATT&CK Tactic: Initial Access (TA0001)
+
+- id: initial_access_001
+  name: Suspicious Email Attachment Execution
+  description: Office document spawning executable processes
+  severity: high
+  confidence: 90
+  mitre_tactics:
+    - Initial Access
+    - Execution
+  mitre_techniques:
+    - T1566.001  # Phishing: Spearphishing Attachment
+    - T1204.002  # User Execution: Malicious File
+  detection:
+    fields:
+      event.category: process
+    regexes:
+      process.parent.name: ".*(winword|excel|powerpnt|outlook).*"
+      process.name: ".*(cmd|powershell|wscript|cscript|mshta).*"
+  index_pattern: "apt-logs-*"
+
+- id: initial_access_002
+  name: Exploit Execution Pattern
+  description: Known exploit execution patterns
+  severity: critical
+  confidence: 95
+  mitre_tactics:
+    - Initial Access
+  mitre_techniques:
+    - T1190  # Exploit Public-Facing Application
+  detection:
+    keywords:
+      - "exploit"
+      - "metasploit"
+      - "shellcode"
+    wildcards:
+      process.command_line: "*msfvenom*"
+  index_pattern: "apt-logs-*"
+
+- id: initial_access_003
+  name: Suspicious PowerShell Download
+  description: PowerShell downloading files from internet
+  severity: high
+  confidence: 85
+  mitre_tactics:
+    - Initial Access
+    - Execution
+  mitre_techniques:
+    - T1059.001  # PowerShell
+    - T1105  # Ingress Tool Transfer
+  detection:
+    fields:
+      process.name: powershell.exe
+    keywords:
+      - "DownloadFile"
+      - "DownloadString"
+      - "Invoke-WebRequest"
+      - "wget"
+      - "curl"
+      - "iwr"
+  index_pattern: "apt-logs-*"
+
+- id: initial_access_004
+  name: RDP Brute Force Attempt
+  description: Multiple failed RDP login attempts
+  severity: high
+  confidence: 80
+  mitre_tactics:
+    - Initial Access
+  mitre_techniques:
+    - T1078  # Valid Accounts
+    - T1110  # Brute Force
+  detection:
+    fields:
+      event.category: authentication
+      event.outcome: failure
+      event.action: rdp_login
+    aggregation:
+      field: source_ip
+      threshold: 10
+      time_window: 5m
+  index_pattern: "apt-logs-*"
+
+- id: initial_access_005
+  name: Suspicious Web Shell Activity
+  description: Web server spawning cmd or powershell
+  severity: critical
+  confidence: 95
+  mitre_tactics:
+    - Initial Access
+    - Persistence
+  mitre_techniques:
+    - T1505.003  # Server Software Component: Web Shell
+  detection:
+    regexes:
+      process.parent.name: ".*(w3wp|httpd|nginx|apache|tomcat).*"
+      process.name: ".*(cmd|powershell|sh|bash).*"
+  index_pattern: "apt-logs-*"

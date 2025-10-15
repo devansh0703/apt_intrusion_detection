@@ -1,0 +1,131 @@
+# APT Detection Rules - Lateral Movement
+# MITRE ATT&CK Tactic: Lateral Movement (TA0008)
+
+- id: lateral_movement_001
+  name: PsExec Execution
+  description: PsExec lateral movement tool execution
+  severity: high
+  confidence: 90
+  mitre_tactics:
+    - Lateral Movement
+    - Execution
+  mitre_techniques:
+    - T1570  # Lateral Tool Transfer
+    - T1021.002  # Remote Services: SMB/Windows Admin Shares
+  detection:
+    regexes:
+      process.name: ".*psexec.*"
+    keywords:
+      - "PsExec"
+      - "PSEXESVC"
+  index_pattern: "apt-logs-*"
+
+- id: lateral_movement_002
+  name: SMB Admin Share Access
+  description: Access to administrative SMB shares
+  severity: high
+  confidence: 80
+  mitre_tactics:
+    - Lateral Movement
+  mitre_techniques:
+    - T1021.002  # Remote Services: SMB/Windows Admin Shares
+  detection:
+    fields:
+      event.category: network
+    wildcards:
+      destination.path: "*\\ADMIN$*"
+  index_pattern: "apt-logs-*"
+
+- id: lateral_movement_003
+  name: Remote Desktop Lateral Movement
+  description: RDP connections between internal hosts
+  severity: medium
+  confidence: 70
+  mitre_tactics:
+    - Lateral Movement
+  mitre_techniques:
+    - T1021.001  # Remote Services: Remote Desktop Protocol
+  detection:
+    fields:
+      event.category: network
+      destination.port: 3389
+    aggregation:
+      field: source_ip
+      unique_field: destination_ip
+      threshold: 5
+      time_window: 10m
+  index_pattern: "apt-logs-*"
+
+- id: lateral_movement_004
+  name: WinRM Remote Execution
+  description: Windows Remote Management execution
+  severity: high
+  confidence: 80
+  mitre_tactics:
+    - Lateral Movement
+    - Execution
+  mitre_techniques:
+    - T1021.006  # Remote Services: Windows Remote Management
+  detection:
+    keywords:
+      - "Invoke-Command"
+      - "Enter-PSSession"
+      - "New-PSSession"
+    fields:
+      destination.port: 5985
+  index_pattern: "apt-logs-*"
+
+- id: lateral_movement_005
+  name: Pass-the-Hash Attack
+  description: NTLM authentication with suspicious patterns
+  severity: critical
+  confidence: 85
+  mitre_tactics:
+    - Lateral Movement
+  mitre_techniques:
+    - T1550.002  # Use Alternate Authentication Material: Pass the Hash
+  detection:
+    fields:
+      event.category: authentication
+      event.action: ntlm_auth
+    keywords:
+      - "NTLMv1"
+  index_pattern: "apt-logs-*"
+
+- id: lateral_movement_006
+  name: Remote Service Creation
+  description: Service creation on remote systems
+  severity: high
+  confidence: 85
+  mitre_tactics:
+    - Lateral Movement
+    - Persistence
+  mitre_techniques:
+    - T1021.002  # Remote Services: SMB/Windows Admin Shares
+    - T1543.003  # Create or Modify System Process: Windows Service
+  detection:
+    fields:
+      event.action: service_creation
+    wildcards:
+      target.host: "*"
+  index_pattern: "apt-logs-*"
+
+- id: lateral_movement_007
+  name: SSH Lateral Movement
+  description: SSH connections between internal hosts
+  severity: medium
+  confidence: 70
+  mitre_tactics:
+    - Lateral Movement
+  mitre_techniques:
+    - T1021.004  # Remote Services: SSH
+  detection:
+    fields:
+      event.category: network
+      destination.port: 22
+    aggregation:
+      field: source_ip
+      unique_field: destination_ip
+      threshold: 5
+      time_window: 10m
+  index_pattern: "apt-logs-*"

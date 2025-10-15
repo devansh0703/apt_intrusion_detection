@@ -1,0 +1,4 @@
+- pipeline.id: apt-detection
+  path.config: "/usr/share/logstash/pipeline/apt-detection.conf"
+  pipeline.workers: 4
+  pipeline.batch.size: 125

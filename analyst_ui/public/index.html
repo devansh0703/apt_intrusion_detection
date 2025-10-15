@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APT Detection System - Analyst Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+        }
+        
+        .header {
+            background: #16213e;
+            padding: 20px;
+            border-bottom: 3px solid #0f3460;
+        }
+        
+        .header h1 {
+            color: #e94560;
+            font-size: 28px;
+        }
+        
+        .header p {
+            color: #aaa;
+            margin-top: 5px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #0f3460;
+        }
+        
+        .stat-card h3 {
+            color: #aaa;
+            font-size: 14px;
+            font-weight: normal;
+            margin-bottom: 10px;
+        }
+        
+        .stat-card .value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #e94560;
+        }
+        
+        .section {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #0f3460;
+        }
+        
+        .section h2 {
+            color: #e94560;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        
+        .alert-item {
+            background: #0f3460;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #e94560;
+        }
+        
+        .alert-item.critical {
+            border-left-color: #ff0000;
+        }
+        
+        .alert-item.high {
+            border-left-color: #ff6b00;
+        }
+        
+        .alert-item.medium {
+            border-left-color: #ffa500;
+        }
+        
+        .alert-item.low {
+            border-left-color: #ffff00;
+        }
+        
+        .alert-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .alert-title {
+            font-weight: bold;
+            color: #fff;
+        }
+        
+        .alert-time {
+            color: #888;
+            font-size: 12px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+        
+        .badge.critical {
+            background: #ff0000;
+            color: #fff;
+        }
+        
+        .badge.high {
+            background: #ff6b00;
+            color: #fff;
+        }
+        
+        .badge.medium {
+            background: #ffa500;
+            color: #000;
+        }
+        
+        .badge.low {
+            background: #ffff00;
+            color: #000;
+        }
+        
+        .mitre-tactics {
+            margin-top: 10px;
+        }
+        
+        .mitre-tactic {
+            display: inline-block;
+            background: #1a1a2e;
+            padding: 5px 10px;
+            margin: 2px;
+            border-radius: 4px;
+            font-size: 12px;
+            border: 1px solid #0f3460;
+        }
+        
+        .btn {
+            background: #e94560;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        
+        .btn:hover {
+            background: #d63650;
+        }
+        
+        .btn-secondary {
+            background: #0f3460;
+        }
+        
+        .btn-secondary:hover {
+            background: #1a4d7a;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+        
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+        
+        .timeline-item {
+            padding: 10px 0;
+            border-left: 2px solid #0f3460;
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -6px;
+            top: 15px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #e94560;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🛡️ APT Detection System</h1>
+        <p>AI-Augmented Multi-Stage Threat Detection with ELK Stack</p>
+    </div>
+    
+    <div class="container">
+        <div class="stats-grid" id="stats">
+            <div class="stat-card">
+                <h3>Critical Alerts (24h)</h3>
+                <div class="value" id="criticalCount">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>Total Alerts (24h)</h3>
+                <div class="value" id="totalAlerts">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>ML Detections (24h)</h3>
+                <div class="value" id="mlDetections">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>Attack Chains (24h)</h3>
+                <div class="value" id="correlations">-</div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>⚠️ Recent Critical Alerts</h2>
+            <div id="alertsList" class="loading">Loading alerts...</div>
+        </div>
+        
+        <div class="section">
+            <h2>🤖 ML-Powered Detections</h2>
+            <div id="mlDetectionsList" class="loading">Loading ML detections...</div>
+        </div>
+        
+        <div class="section">
+            <h2>🔗 Multi-Stage Attack Chains</h2>
+            <div id="correlationsList" class="loading">Loading correlations...</div>
+        </div>
+        
+        <div class="section">
+            <h2>📊 APT Lifecycle Coverage</h2>
+            <div id="lifecycleStats" class="loading">Loading statistics...</div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = '';
+        
+        async function fetchData(endpoint) {
+            const response = await fetch(`${API_BASE}/api/${endpoint}`);
+            return await response.json();
+        }
+        
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diff = now - date;
+            const minutes = Math.floor(diff / 60000);
+            
+            if (minutes < 60) {
+                return `${minutes} minutes ago`;
+            } else if (minutes < 1440) {
+                return `${Math.floor(minutes / 60)} hours ago`;
+            } else {
+                return date.toLocaleString();
+            }
+        }
+        
+        function renderAlerts(alerts) {
+            const container = document.getElementById('alertsList');
+            
+            if (!alerts || alerts.length === 0) {
+                container.innerHTML = '<p style="color: #888;">No alerts found</p>';
+                return;
+            }
+            
+            container.innerHTML = alerts.slice(0, 10).map(alert => `
+                <div class="alert-item ${alert.rule?.severity || 'medium'}">
+                    <div class="alert-header">
+                        <div class="alert-title">${alert.rule?.name || 'Unknown Alert'}</div>
+                        <div class="alert-time">${formatTime(alert['@timestamp'])}</div>
+                    </div>
+                    <div>
+                        <span class="badge ${alert.rule?.severity || 'medium'}">${(alert.rule?.severity || 'medium').toUpperCase()}</span>
+                        <span class="badge" style="background: #1a4d7a;">Confidence: ${alert.confidence || 0}%</span>
+                    </div>
+                    <p style="margin-top: 10px; color: #ccc; font-size: 14px;">${alert.rule?.description || 'No description'}</p>
+                    ${alert.rule?.mitre_tactics ? `
+                        <div class="mitre-tactics">
+                            ${alert.rule.mitre_tactics.map(t => `<span class="mitre-tactic">🎯 ${t}</span>`).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+        
+        function renderMLDetections(detections) {
+            const container = document.getElementById('mlDetectionsList');
+            
+            if (!detections || detections.length === 0) {
+                container.innerHTML = '<p style="color: #888;">No ML detections found</p>';
+                return;
+            }
+            
+            container.innerHTML = detections.slice(0, 10).map(det => `
+                <div class="alert-item ${det.severity || 'medium'}">
+                    <div class="alert-header">
+                        <div class="alert-title">🤖 ${det.description || 'ML Detection'}</div>
+                        <div class="alert-time">${formatTime(det['@timestamp'])}</div>
+                    </div>
+                    <div>
+                        <span class="badge ${det.severity || 'medium'}">${(det.severity || 'medium').toUpperCase()}</span>
+                        <span class="badge" style="background: #1a4d7a;">Model: ${det.ml_model || 'unknown'}</span>
+                        <span class="badge" style="background: #2a5d7a;">Confidence: ${Math.round(det.confidence || 0)}%</span>
+                    </div>
+                    ${det.indicators ? `
+                        <div style="margin-top: 10px;">
+                            <strong>Indicators:</strong>
+                            <ul style="margin-left: 20px; margin-top: 5px;">
+                                ${det.indicators.slice(0, 3).map(i => `<li style="color: #ccc;">${i}</li>`).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+        
+        function renderCorrelations(correlations) {
+            const container = document.getElementById('correlationsList');
+            
+            if (!correlations || correlations.length === 0) {
+                container.innerHTML = '<p style="color: #888;">No attack chains detected</p>';
+                return;
+            }
+            
+            container.innerHTML = correlations.slice(0, 5).map(corr => `
+                <div class="alert-item ${corr.correlation_rule?.severity || 'high'}">
+                    <div class="alert-header">
+                        <div class="alert-title">🔗 ${corr.correlation_rule?.name || 'Attack Chain'}</div>
+                        <div class="alert-time">${formatTime(corr['@timestamp'])}</div>
+                    </div>
+                    <div>
+                        <span class="badge ${corr.correlation_rule?.severity || 'high'}">${(corr.correlation_rule?.severity || 'high').toUpperCase()}</span>
+                        <span class="badge" style="background: #1a4d7a;">Confidence: ${corr.correlation_rule?.confidence || 0}%</span>
+                    </div>
+                    ${corr.tactics_chain ? `
+                        <div class="timeline" style="margin-top: 15px;">
+                            ${corr.tactics_chain.map((tactic, idx) => `
+                                <div class="timeline-item">
+                                    <strong>Stage ${idx + 1}:</strong> ${tactic}
+                                    ${corr.timeline && corr.timeline[idx] ? `<span style="color: #888; margin-left: 10px; font-size: 12px;">${formatTime(corr.timeline[idx])}</span>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+        
+        function renderLifecycleStats(stats) {
+            const container = document.getElementById('lifecycleStats');
+            
+            if (!stats || !stats.tactics) {
+                container.innerHTML = '<p style="color: #888;">No statistics available</p>';
+                return;
+            }
+            
+            const total = stats.tactics.reduce((sum, t) => sum + t.doc_count, 0);
+            
+            container.innerHTML = `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    ${stats.tactics.map(tactic => {
+                        const percent = ((tactic.doc_count / total) * 100).toFixed(1);
+                        return `
+                            <div style="background: #0f3460; padding: 15px; border-radius: 5px;">
+                                <div style="font-weight: bold; margin-bottom: 5px;">${tactic.key || 'Unknown'}</div>
+                                <div style="font-size: 24px; color: #e94560;">${tactic.doc_count}</div>
+                                <div style="color: #888; font-size: 12px;">${percent}% of total</div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+        
+        async function loadDashboard() {
+            try {
+                // Load alerts
+                const alertsData = await fetchData('alerts');
+                renderAlerts(alertsData.alerts);
+                document.getElementById('totalAlerts').textContent = alertsData.total;
+                
+                const critical = alertsData.alerts.filter(a => a.rule?.severity === 'critical').length;
+                document.getElementById('criticalCount').textContent = critical;
+                
+                // Load ML detections
+                const mlData = await fetchData('ml-detections');
+                renderMLDetections(mlData.detections);
+                document.getElementById('mlDetections').textContent = mlData.total;
+                
+                // Load correlations
+                const corrData = await fetchData('correlations');
+                renderCorrelations(corrData.correlations);
+                document.getElementById('correlations').textContent = corrData.total;
+                
+                // Load lifecycle stats
+                const statsData = await fetchData('stats/lifecycle');
+                renderLifecycleStats(statsData);
+                
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+        
+        // Load dashboard on page load
+        loadDashboard();
+        
+        // Refresh every 30 seconds
+        setInterval(loadDashboard, 30000);
+    </script>
+</body>
+</html>

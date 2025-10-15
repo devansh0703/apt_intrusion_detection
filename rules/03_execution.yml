@@ -1,0 +1,98 @@
+# APT Detection Rules - Execution Stage
+# MITRE ATT&CK Tactic: Execution (TA0002)
+
+- id: execution_001
+  name: Encoded PowerShell Command
+  description: PowerShell execution with encoded commands
+  severity: high
+  confidence: 85
+  mitre_tactics:
+    - Execution
+    - Defense Evasion
+  mitre_techniques:
+    - T1059.001  # PowerShell
+    - T1027  # Obfuscated Files or Information
+  detection:
+    fields:
+      process.name: powershell.exe
+    keywords:
+      - "-EncodedCommand"
+      - "-enc"
+      - "-e "
+      - "FromBase64String"
+  index_pattern: "apt-logs-*"
+
+- id: execution_002
+  name: Hidden PowerShell Window
+  description: PowerShell running with hidden window
+  severity: medium
+  confidence: 75
+  mitre_tactics:
+    - Execution
+    - Defense Evasion
+  mitre_techniques:
+    - T1059.001  # PowerShell
+    - T1564  # Hide Artifacts
+  detection:
+    fields:
+      process.name: powershell.exe
+    keywords:
+      - "-WindowStyle Hidden"
+      - "-w hidden"
+      - "-nop"
+      - "-NonInteractive"
+  index_pattern: "apt-logs-*"
+
+- id: execution_003
+  name: WMI Process Execution
+  description: Process creation via WMI
+  severity: high
+  confidence: 80
+  mitre_tactics:
+    - Execution
+  mitre_techniques:
+    - T1047  # Windows Management Instrumentation
+  detection:
+    fields:
+      process.parent.name: wmiprvse.exe
+    regexes:
+      process.command_line: ".*process call create.*"
+  index_pattern: "apt-logs-*"
+
+- id: execution_004
+  name: Suspicious Script Interpreter
+  description: Execution of script interpreters with suspicious arguments
+  severity: high
+  confidence: 80
+  mitre_tactics:
+    - Execution
+  mitre_techniques:
+    - T1059  # Command and Scripting Interpreter
+  detection:
+    regexes:
+      process.name: ".*(wscript|cscript|mshta).*"
+    keywords:
+      - "javascript:"
+      - "vbscript:"
+      - "http://"
+      - "https://"
+  index_pattern: "apt-logs-*"
+
+- id: execution_005
+  name: Rundll32 Suspicious Execution
+  description: Rundll32 executing with unusual parameters
+  severity: high
+  confidence: 85
+  mitre_tactics:
+    - Execution
+    - Defense Evasion
+  mitre_techniques:
+    - T1218.011  # Signed Binary Proxy Execution: Rundll32
+  detection:
+    fields:
+      process.name: rundll32.exe
+    keywords:
+      - "javascript:"
+      - "vbscript:"
+      - ".dll,DllRegisterServer"
+  index_pattern: "apt-logs-*"

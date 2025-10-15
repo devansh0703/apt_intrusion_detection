@@ -1,0 +1,49 @@
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/input/*.log
+      - /var/log/input/**/*.log
+    fields:
+      log_type: system
+    fields_under_root: true
+    json.keys_under_root: true
+    json.add_error_key: true
+    multiline.pattern: '^\['
+    multiline.negate: true
+    multiline.match: after
+
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/input/apt/*.log
+    fields:
+      log_type: apt_simulation
+    fields_under_root: true
+    json.keys_under_root: true
+    json.add_error_key: true
+
+processors:
+  - add_host_metadata:
+      when.not.contains.tags: forwarded
+  - add_cloud_metadata: ~
+  - add_docker_metadata: ~
+  - add_kubernetes_metadata: ~
+  - timestamp:
+      field: json.timestamp
+      layouts:
+        - '2006-01-02T15:04:05.999Z'
+        - '2006-01-02T15:04:05.999-07:00'
+      test:
+        - '2019-06-22T16:33:51.000Z'
+
+output.logstash:
+  hosts: ["logstash:5044"]
+  
+logging.level: info
+logging.to_files: true
+logging.files:
+  path: /var/log/filebeat
+  name: filebeat
+  keepfiles: 7
+  permissions: 0644
